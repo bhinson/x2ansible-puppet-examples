@@ -1,0 +1,50 @@
+---
+# Environment-level common defaults
+# These apply to all nodes unless overridden at a more specific level.
+
+# NTP configuration
+ntp_servers:
+  - 0.pool.ntp.org
+  - 1.pool.ntp.org
+
+# SSH hardening
+ssh_client_alive_interval: 300
+ssh_permit_root_login: false
+
+# Logging
+syslog_server: 127.0.0.1
+syslog_facility: local0
+
+# profile_haproxy overrides
+profile_haproxy_package_name: "haproxy"
+profile_haproxy_firewall_provider: "none"
+profile_haproxy_extra_packages: []
+profile_haproxy_ssl_enabled: false
+profile_haproxy_stick_table_enabled: false
+
+# profile_app_stack
+profile_app_stack_app_name: "test-app"
+profile_app_stack_app_repo: "file:///tmp/test-app-repo"
+profile_app_stack_app_revision: "master"
+profile_app_stack_app_port: 8000
+profile_app_stack_app_dir: "/opt/test-app"
+profile_app_stack_app_user: "appuser"
+profile_app_stack_app_group: "appuser"
+profile_app_stack_db_host: "localhost"
+profile_app_stack_db_port: 5432
+profile_app_stack_db_name: "testdb"
+profile_app_stack_db_user: "testuser"
+profile_app_stack_worker_count: 2
+profile_app_stack_worker_class: "sync"
+profile_app_stack_max_requests: 1000
+profile_app_stack_graceful_timeout: 30
+profile_app_stack_log_dir: "/var/log/test-app"
+profile_app_stack_log_level: "info"
+profile_app_stack_python_version: "python3"
+profile_app_stack_pip_packages: []
+
+# profile_postgresql
+profile_postgresql_version: '15'
+
+# profile_redis_cluster
+profile_redis_cluster_maxmemory_mb: 256

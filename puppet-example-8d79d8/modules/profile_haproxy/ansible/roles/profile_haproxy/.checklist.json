@@ -1,0 +1,237 @@
+{
+  "module_name": "profile_haproxy",
+  "items": [
+    {
+      "category": "credentials",
+      "source_path": "N/A",
+      "target_path": "ansible/roles/profile_haproxy/aap-configuration/controller_credential_types.yml",
+      "status": "complete",
+      "description": "AAP credential types configuration",
+      "notes": ""
+    },
+    {
+      "category": "credentials",
+      "source_path": "N/A",
+      "target_path": "ansible/roles/profile_haproxy/aap-configuration/controller_credentials.yml",
+      "status": "complete",
+      "description": "AAP credentials configuration",
+      "notes": ""
+    },
+    {
+      "category": "credentials",
+      "source_path": "N/A",
+      "target_path": "ansible/roles/profile_haproxy/tasks/validate_credentials.yml",
+      "status": "complete",
+      "description": "Credential validation tasks",
+      "notes": ""
+    },
+    {
+      "category": "structure",
+      "source_path": "N/A",
+      "target_path": "ansible/roles/profile_haproxy/meta/main.yml",
+      "status": "complete",
+      "description": "Role metadata",
+      "notes": "Created standard meta/main.yml"
+    },
+    {
+      "category": "structure",
+      "source_path": "N/A",
+      "target_path": "ansible/roles/profile_haproxy/handlers/main.yml",
+      "status": "complete",
+      "description": "Service restart handlers",
+      "notes": ""
+    },
+    {
+      "category": "templates",
+      "source_path": "site-modules/profile_haproxy/templates/haproxy.cfg.erb",
+      "target_path": "ansible/roles/profile_haproxy/templates/haproxy.cfg.j2",
+      "status": "complete",
+      "description": "Main HAProxy configuration template",
+      "notes": ""
+    },
+    {
+      "category": "templates",
+      "source_path": "site-modules/profile_haproxy/templates/backend.conf.epp",
+      "target_path": "ansible/roles/profile_haproxy/templates/backend.conf.j2",
+      "status": "complete",
+      "description": "Backend configuration template (EPP to Jinja2)",
+      "notes": ""
+    },
+    {
+      "category": "recipes",
+      "source_path": "site-modules/profile_haproxy/manifests/init.pp",
+      "target_path": "ansible/roles/profile_haproxy/tasks/main.yml",
+      "status": "complete",
+      "description": "Main entry point with class containment and ordering",
+      "notes": ""
+    },
+    {
+      "category": "recipes",
+      "source_path": "site-modules/profile_haproxy/manifests/install.pp",
+      "target_path": "ansible/roles/profile_haproxy/tasks/install.yml",
+      "status": "complete",
+      "description": "HAProxy package, user/group, directory creation, SELinux configuration",
+      "notes": ""
+    },
+    {
+      "category": "recipes",
+      "source_path": "site-modules/profile_haproxy/manifests/config.pp",
+      "target_path": "ansible/roles/profile_haproxy/tasks/config.yml",
+      "status": "complete",
+      "description": "Configuration files, backend configs, error pages",
+      "notes": ""
+    },
+    {
+      "category": "recipes",
+      "source_path": "site-modules/profile_haproxy/manifests/service.pp",
+      "target_path": "ansible/roles/profile_haproxy/tasks/service.yml",
+      "status": "complete",
+      "description": "Systemd overrides, config validation, service management, logrotate",
+      "notes": ""
+    },
+    {
+      "category": "recipes",
+      "source_path": "site-modules/profile_haproxy/manifests/firewall.pp",
+      "target_path": "ansible/roles/profile_haproxy/tasks/firewall.yml",
+      "status": "complete",
+      "description": "Firewall configuration (firewalld/ufw/none)",
+      "notes": ""
+    },
+    {
+      "category": "recipes",
+      "source_path": "site-modules/profile_haproxy/manifests/discover.pp",
+      "target_path": "ansible/roles/profile_haproxy/tasks/discover.yml",
+      "status": "complete",
+      "description": "PuppetDB-based backend discovery (requires inventory/facts-based approach in Ansible)",
+      "notes": ""
+    },
+    {
+      "category": "attributes",
+      "source_path": "site-modules/profile_haproxy/data/common.yaml",
+      "target_path": "ansible/roles/profile_haproxy/defaults/main.yml",
+      "status": "complete",
+      "description": "Common defaults for all nodes (24 variables)",
+      "notes": ""
+    },
+    {
+      "category": "attributes",
+      "source_path": "site-modules/profile_haproxy/data/os/RedHat.yaml",
+      "target_path": "ansible/roles/profile_haproxy/vars/RedHat.yml",
+      "status": "complete",
+      "description": "RedHat-specific variables (firewalld, SELinux, OS packages)",
+      "notes": ""
+    },
+    {
+      "category": "attributes",
+      "source_path": "site-modules/profile_haproxy/data/os/Debian.yaml",
+      "target_path": "ansible/roles/profile_haproxy/vars/Debian.yml",
+      "status": "complete",
+      "description": "Debian-specific variables (ufw, OS packages)",
+      "notes": ""
+    },
+    {
+      "category": "attributes",
+      "source_path": "site-modules/profile_haproxy/data/environment/production.yaml",
+      "target_path": "ansible/roles/profile_haproxy/vars/environment_production.yml",
+      "status": "complete",
+      "description": "Production environment overrides (higher limits, SSL enabled, stats disabled)",
+      "notes": ""
+    },
+    {
+      "category": "attributes",
+      "source_path": "site-modules/profile_haproxy/data/environment/staging.yaml",
+      "target_path": "ansible/roles/profile_haproxy/vars/environment_staging.yml",
+      "status": "complete",
+      "description": "Staging environment overrides (lower limits, debug logging, stats enabled)",
+      "notes": ""
+    },
+    {
+      "category": "attributes",
+      "source_path": "site-modules/profile_haproxy/data/datacenter/dc1_fra.yaml",
+      "target_path": "ansible/roles/profile_haproxy/vars/datacenter_dc1_fra.yml",
+      "status": "complete",
+      "description": "Frankfurt datacenter overrides (backend IPs, syslog server)",
+      "notes": ""
+    },
+    {
+      "category": "attributes",
+      "source_path": "site-modules/profile_haproxy/data/cluster/haproxy_prod_fra.yaml",
+      "target_path": "ansible/roles/profile_haproxy/vars/cluster_haproxy_prod_fra.yml",
+      "status": "complete",
+      "description": "Production Frankfurt cluster overrides (monitoring backend, SSL strengthening)",
+      "notes": ""
+    },
+    {
+      "category": "attributes",
+      "source_path": "site-modules/profile_haproxy/data/nodes/lb01.fra.example.com.yaml",
+      "target_path": "ansible/roles/profile_haproxy/vars/nodes_lb01.fra.example.com.yml",
+      "status": "complete",
+      "description": "Node-specific overrides for lb01 (stats port 9001, backend weights)",
+      "notes": ""
+    },
+    {
+      "category": "attributes",
+      "source_path": "data/common.yaml",
+      "target_path": "ansible/group_vars/all.yml",
+      "status": "complete",
+      "description": "Environment-level overrides (HIGHEST PRIORITY - firewall_provider=none, ssl_enabled=false, etc.)",
+      "notes": ""
+    },
+    {
+      "category": "structure",
+      "source_path": "ansible/roles/profile_haproxy/defaults/main.yml",
+      "target_path": "ansible/roles/profile_haproxy/meta/argument_specs.yml",
+      "status": "complete",
+      "description": "Role argument specs for fail-fast parameter validation (generate after defaults/main.yml)",
+      "notes": ""
+    },
+    {
+      "category": "dependencies",
+      "source_path": "collection:ansible.posix",
+      "target_path": "ansible/roles/profile_haproxy/requirements.yml",
+      "status": "complete",
+      "description": "Ansible POSIX collection for firewalld and selinux modules",
+      "notes": ""
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/roles/profile_haproxy/molecule/default/molecule.yml",
+      "status": "complete",
+      "description": "Molecule scenario configuration (delegated driver, local connection for AAP testing)",
+      "notes": "Created by MoleculeAgent (deterministic scaffold)"
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/roles/profile_haproxy/molecule/default/converge.yml",
+      "status": "complete",
+      "description": "Molecule converge playbook (runs role via include_role)",
+      "notes": "Generated converge.yml that includes the profile_haproxy role via ansible.builtin.include_role"
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/roles/profile_haproxy/molecule/default/verify.yml",
+      "status": "complete",
+      "description": "Molecule verification tasks (service status, port checks, config validation, backend connectivity)",
+      "notes": "Generated comprehensive verify.yml with 40+ assertions covering service state, configuration validation, file permissions, user/group setup, port listening, backend configs, error pages, systemd overrides, and SELinux settings"
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/roles/profile_haproxy/molecule/default/create.yml",
+      "status": "complete",
+      "description": "Molecule create playbook (no-op for delegated driver)",
+      "notes": "Created by MoleculeAgent (deterministic scaffold)"
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/roles/profile_haproxy/molecule/default/destroy.yml",
+      "status": "complete",
+      "description": "Molecule destroy playbook (no-op for delegated driver)",
+      "notes": "Created by MoleculeAgent (deterministic scaffold)"
+    }
+  ]
+}

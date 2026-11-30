@@ -1,0 +1,39 @@
+---
+# Discover backend servers via dynamic inventory
+# This is a placeholder for PuppetDB-style service discovery
+# In Ansible, this is typically handled via:
+# - Dynamic inventory scripts
+# - Service registry integration (Consul, etcd)
+# - Group membership and facts gathering
+
+- name: Dynamic backend discovery placeholder
+  ansible.builtin.debug:
+    msg: |
+      Dynamic backend discovery is disabled by default (profile_haproxy_discovery_enabled=false).
+      To implement service discovery in Ansible:
+      - Use dynamic inventory for service registry integration
+      - Query service registry API (Consul, etcd, Kubernetes)
+      - Use group membership: groups['app_servers'] | intersect(groups[environment])
+      - Gather facts from all nodes and filter by role
+  when: profile_haproxy_discovery_enabled | bool
+
+- name: Discover app servers from inventory # noqa: L039 - environment variable may come from inventory
+  ansible.builtin.set_fact:
+    discovered_app_servers: >-
+      {{
+        groups['app_servers'] | default([])
+        | map('extract', hostvars)
+        | selectattr('app_server_role', 'defined')
+        | selectattr('environment', 'equalto', environment | default('production'))
+        | list
+      }}
+  when: profile_haproxy_discovery_enabled | bool
+  delegate_to: localhost
+  run_once: true
+
+- name: Display discovered app servers # noqa: L039 - discovered_app_servers set by prior set_fact task
+  ansible.builtin.debug:
+    var: discovered_app_servers
+  when:
+    - profile_haproxy_discovery_enabled | bool
+    - discovered_app_servers is defined

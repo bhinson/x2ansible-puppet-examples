@@ -1,0 +1,68 @@
+---
+# Install HAProxy and OS-specific dependencies
+
+- name: Install HAProxy package
+  ansible.builtin.package:
+    name: "{{ profile_haproxy_package_name }}"
+    state: present
+
+- name: Install logrotate package
+  ansible.builtin.package:
+    name: logrotate
+    state: present
+
+- name: Install extra packages
+  ansible.builtin.package:
+    name: "{{ profile_haproxy_extra_packages }}"
+    state: present
+  when: profile_haproxy_extra_packages | length > 0
+
+- name: Ensure HAProxy group exists
+  ansible.builtin.group:
+    name: "{{ profile_haproxy_group }}"
+    system: true
+    state: present
+
+- name: Ensure HAProxy user exists
+  ansible.builtin.user:
+    name: "{{ profile_haproxy_user }}"
+    group: "{{ profile_haproxy_group }}"
+    home: /var/lib/haproxy
+    shell: /sbin/nologin
+    system: true
+    state: present
+
+- name: Create HAProxy config directory # noqa: R114 - path from role defaults, not user input
+  ansible.builtin.file:
+    path: "{{ profile_haproxy_config_dir }}"
+    state: directory
+    owner: root
+    group: "{{ profile_haproxy_group }}"
+    mode: "0755"
+
+- name: Create HAProxy backend config directory # noqa: R114 - path from role defaults, not user input
+  ansible.builtin.file:
+    path: "{{ profile_haproxy_config_dir }}/conf.d"
+    state: directory
+    owner: root
+    group: "{{ profile_haproxy_group }}"
+    mode: "0755"
+
+- name: Create HAProxy runtime directory
+  ansible.builtin.file:
+    path: /var/lib/haproxy
+    state: directory
+    owner: "{{ profile_haproxy_user }}"
+    group: "{{ profile_haproxy_group }}"
+    mode: "0750"
+
+- name: Set SELinux boolean for HAProxy network connections
+  ansible.builtin.command:
+    cmd: setsebool -P haproxy_connect_any 1
+  when:
+    - profile_haproxy_selinux_enabled
+    - ansible_facts['selinux']['status'] is defined
+    - ansible_facts['selinux']['status'] == 'enabled'
+  changed_when: false # setsebool -P is idempotent but doesn't report if change was made
+  failed_when: false
+  register: selinux_result

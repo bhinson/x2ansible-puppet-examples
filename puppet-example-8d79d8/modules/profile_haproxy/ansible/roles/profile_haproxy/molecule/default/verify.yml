@@ -1,0 +1,302 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    # Service and daemon verification
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Assert HAProxy service is running and enabled
+      ansible.builtin.assert:
+        that:
+          - "'haproxy.service' in ansible_facts.services"
+          - "ansible_facts.services['haproxy.service']['state'] == 'running'"
+          - "ansible_facts.services['haproxy.service']['status'] == 'enabled'"
+        fail_msg: "HAProxy service is not running or not enabled"
+        success_msg: "HAProxy service is active and enabled"
+
+    # Configuration validation
+    - name: Validate HAProxy configuration syntax
+      ansible.builtin.command:
+        cmd: haproxy -c -f /etc/haproxy/haproxy.cfg
+      changed_when: false
+      register: haproxy_config_check
+
+    - name: Assert HAProxy configuration is valid
+      ansible.builtin.assert:
+        that:
+          - haproxy_config_check.rc == 0
+        fail_msg: "HAProxy configuration validation failed"
+        success_msg: "HAProxy configuration is valid"
+
+    # File existence checks
+    - name: Check HAProxy configuration files exist
+      ansible.builtin.stat:
+        path: "{{ item_config }}"
+      loop:
+        - /etc/haproxy/haproxy.cfg
+        - /etc/haproxy/conf.d/webservers.cfg
+        - /etc/haproxy/conf.d/api.cfg
+        - /etc/haproxy/errors/503.http
+        - /etc/haproxy/errors/408.http
+        - /etc/systemd/system/haproxy.service.d/override.conf
+        - /etc/logrotate.d/haproxy
+      loop_control:
+        loop_var: item_config
+      register: config_stat_results
+
+    - name: Assert configuration files were created
+      ansible.builtin.assert:
+        that:
+          - item_result['stat']['exists']
+          - item_result['stat']['isreg']
+          - item_result['stat']['size'] > 0
+        fail_msg: "Expected configuration file not found or empty"
+        success_msg: "All configuration files exist"
+      loop: "{{ config_stat_results['results'] }}"
+      loop_control:
+        loop_var: item_result
+
+    # Directory existence checks
+    - name: Check HAProxy directories exist
+      ansible.builtin.stat:
+        path: "{{ item_dir }}"
+      loop:
+        - /etc/haproxy
+        - /etc/haproxy/conf.d
+        - /etc/haproxy/errors
+        - /var/lib/haproxy
+        - /etc/systemd/system/haproxy.service.d
+      loop_control:
+        loop_var: item_dir
+      register: dir_stat_results
+
+    - name: Assert directories were created
+      ansible.builtin.assert:
+        that:
+          - item_result['stat']['exists']
+          - item_result['stat']['isdir']
+        fail_msg: "Expected directory not found"
+        success_msg: "All directories exist"
+      loop: "{{ dir_stat_results['results'] }}"
+      loop_control:
+        loop_var: item_result
+
+    # File permissions verification
+    - name: Check main configuration file permissions
+      ansible.builtin.stat:
+        path: /etc/haproxy/haproxy.cfg
+      register: main_config_stat
+
+    - name: Assert main config has correct permissions
+      ansible.builtin.assert:
+        that:
+          - main_config_stat['stat']['mode'] == '0640'
+          - main_config_stat['stat']['pw_name'] == 'root'
+          - main_config_stat['stat']['gr_name'] == 'haproxy'
+        fail_msg: "Main config file has incorrect permissions"
+        success_msg: "Main config file has correct permissions"
+
+    - name: Check runtime directory permissions
+      ansible.builtin.stat:
+        path: /var/lib/haproxy
+      register: runtime_dir_stat
+
+    - name: Assert runtime directory has correct ownership
+      ansible.builtin.assert:
+        that:
+          - runtime_dir_stat['stat']['pw_name'] == 'haproxy'
+          - runtime_dir_stat['stat']['gr_name'] == 'haproxy'
+          - runtime_dir_stat['stat']['mode'] == '0750'
+        fail_msg: "Runtime directory has incorrect ownership or permissions"
+        success_msg: "Runtime directory has correct ownership"
+
+    # User and group verification
+    - name: Check HAProxy user exists
+      ansible.builtin.getent:
+        database: passwd
+        key: haproxy
+
+    - name: Check HAProxy group exists
+      ansible.builtin.getent:
+        database: group
+        key: haproxy
+
+    - name: Assert HAProxy user is configured correctly
+      ansible.builtin.assert:
+        that:
+          - getent_passwd['haproxy'][4] == '/var/lib/haproxy'
+          - getent_passwd['haproxy'][5] == '/sbin/nologin'
+        fail_msg: "HAProxy user not configured correctly"
+        success_msg: "HAProxy user is configured correctly"
+
+    # Port listening verification
+    - name: Wait for HAProxy to listen on port 80
+      ansible.builtin.wait_for:
+        port: 80
+        host: 0.0.0.0
+        timeout: 30
+        state: started
+      register: http_port_check
+
+    - name: Assert HAProxy is listening on HTTP port
+      ansible.builtin.assert:
+        that:
+          - http_port_check is succeeded
+        fail_msg: "HAProxy is not listening on port 80"
+        success_msg: "HAProxy is listening on port 80"
+
+    # Stats interface verification (if enabled)
+    - name: Check if stats is enabled
+      ansible.builtin.slurp:
+        src: /etc/haproxy/haproxy.cfg
+      register: haproxy_cfg_content
+
+    - name: Set stats enabled fact # noqa: L039 - haproxy_cfg_content registered by prior task
+      ansible.builtin.set_fact:
+        stats_is_enabled: "{{ 'stats enable' in (haproxy_cfg_content['content'] | b64decode) }}"
+
+    - name: Wait for stats interface if enabled
+      ansible.builtin.wait_for:
+        port: 9000
+        host: 0.0.0.0
+        timeout: 10
+        state: started
+      when: stats_is_enabled | bool # noqa: L039 - stats_is_enabled set by prior set_fact task
+      failed_when: false
+
+    # Systemd override verification
+    - name: Check systemd override content
+      ansible.builtin.slurp:
+        src: /etc/systemd/system/haproxy.service.d/override.conf
+      register: systemd_override_content
+
+    - name: Assert systemd override contains expected configuration
+      ansible.builtin.assert:
+        that:
+          - "'ExecStart=' in (systemd_override_content['content'] | b64decode)"
+          - "'/usr/sbin/haproxy' in (systemd_override_content['content'] | b64decode)"
+        fail_msg: "Systemd override configuration missing expected values"
+        success_msg: "Systemd override configuration is correct"
+
+    # Backend configuration verification
+    - name: Check webservers backend configuration
+      ansible.builtin.slurp:
+        src: /etc/haproxy/conf.d/webservers.cfg
+      register: webservers_backend_content
+
+    - name: Assert webservers backend is configured
+      ansible.builtin.assert:
+        that:
+          - "'backend webservers' in (webservers_backend_content['content'] | b64decode)"
+          - "'balance roundrobin' in (webservers_backend_content['content'] | b64decode)"
+        fail_msg: "Webservers backend configuration is incorrect"
+        success_msg: "Webservers backend is configured correctly"
+
+    - name: Check API backend configuration
+      ansible.builtin.slurp:
+        src: /etc/haproxy/conf.d/api.cfg
+      register: api_backend_content
+
+    - name: Assert API backend is configured
+      ansible.builtin.assert:
+        that:
+          - "'backend api' in (api_backend_content['content'] | b64decode)"
+          - "'balance leastconn' in (api_backend_content['content'] | b64decode)"
+        fail_msg: "API backend configuration is incorrect"
+        success_msg: "API backend is configured correctly"
+
+    # Error pages verification
+    - name: Check 503 error page content
+      ansible.builtin.slurp:
+        src: /etc/haproxy/errors/503.http
+      register: error_503_content
+
+    - name: Assert 503 error page exists and has content
+      ansible.builtin.assert:
+        that:
+          - error_503_content['content'] | b64decode | length > 0
+        fail_msg: "503 error page is empty"
+        success_msg: "503 error page has content"
+
+    - name: Check 408 error page content
+      ansible.builtin.slurp:
+        src: /etc/haproxy/errors/408.http
+      register: error_408_content
+
+    - name: Assert 408 error page exists and has content
+      ansible.builtin.assert:
+        that:
+          - error_408_content['content'] | b64decode | length > 0
+        fail_msg: "408 error page is empty"
+        success_msg: "408 error page has content"
+
+    # Logrotate configuration verification
+    - name: Check logrotate configuration
+      ansible.builtin.slurp:
+        src: /etc/logrotate.d/haproxy
+      register: logrotate_content
+
+    - name: Assert logrotate configuration contains expected directives
+      ansible.builtin.assert:
+        that:
+          - "'daily' in (logrotate_content['content'] | b64decode)"
+          - "'rotate' in (logrotate_content['content'] | b64decode)"
+          - "'compress' in (logrotate_content['content'] | b64decode)"
+        fail_msg: "Logrotate configuration is incomplete"
+        success_msg: "Logrotate configuration is correct"
+
+    # Package installation verification
+    - name: Check HAProxy package is installed
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Assert HAProxy package is installed
+      ansible.builtin.assert:
+        that:
+          - "'haproxy' in ansible_facts.packages"
+        fail_msg: "HAProxy package is not installed"
+        success_msg: "HAProxy package is installed"
+
+    # SELinux verification (RedHat only)
+    - name: Check SELinux boolean if applicable
+      ansible.builtin.command:
+        cmd: getsebool haproxy_connect_any
+      when:
+        - ansible_facts['os_family'] == 'RedHat'
+        - ansible_facts['selinux']['status'] is defined
+        - ansible_facts['selinux']['status'] == 'enabled'
+      changed_when: false
+      failed_when: false
+      register: selinux_bool_check
+
+    - name: Assert SELinux boolean is set correctly # noqa: L039 - selinux_bool_check registered by prior task
+      ansible.builtin.assert:
+        that:
+          - "'on' in selinux_bool_check.stdout"
+        fail_msg: "SELinux haproxy_connect_any boolean is not enabled"
+        success_msg: "SELinux boolean is correctly configured"
+      when:
+        - ansible_facts['os_family'] == 'RedHat'
+        - ansible_facts['selinux']['status'] is defined
+        - ansible_facts['selinux']['status'] == 'enabled'
+        - selinux_bool_check.rc is defined
+
+    # Configuration content verification
+    - name: Check main configuration for required sections
+      ansible.builtin.slurp:
+        src: /etc/haproxy/haproxy.cfg
+      register: main_config_content
+
+    - name: Assert main configuration contains required sections
+      ansible.builtin.assert:
+        that:
+          - "'global' in (main_config_content['content'] | b64decode)"
+          - "'defaults' in (main_config_content['content'] | b64decode)"
+          - "'frontend' in (main_config_content['content'] | b64decode)"
+          - "profile_haproxy_log_server in (main_config_content['content'] | b64decode)"
+        fail_msg: "Main configuration missing required sections"
+        success_msg: "Main configuration contains all required sections"
+      vars:
+        profile_haproxy_log_server: "{{ lookup('vars', 'profile_haproxy_log_server', default='127.0.0.1') }}"

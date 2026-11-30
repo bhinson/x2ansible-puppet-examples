@@ -1,0 +1,53 @@
+---
+# Manage HAProxy service lifecycle
+
+- name: Create systemd override directory for HAProxy
+  ansible.builtin.file:
+    path: /etc/systemd/system/haproxy.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy systemd override for HAProxy
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/haproxy.service.d/override.conf
+    content: |
+      [Service]
+      ExecStart=
+      ExecStart=/usr/sbin/haproxy -Ws -f {{ profile_haproxy_config_file }} -f {{ profile_haproxy_config_dir }}/conf.d/ -p /run/haproxy.pid -S /run/haproxy-master.sock
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+  notify: reload systemd
+
+- name: Flush handlers to reload systemd before starting service
+  ansible.builtin.meta: flush_handlers
+
+- name: Deploy logrotate configuration for HAProxy
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/haproxy
+    content: |
+      /var/log/haproxy/*.log {
+          daily
+          rotate 14
+          missingok
+          notifempty
+          compress
+          delaycompress
+          sharedscripts
+          postrotate
+              /bin/kill -HUP $(cat /var/run/haproxy.pid 2>/dev/null) 2>/dev/null || true
+          endscript
+      }
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+
+- name: Ensure HAProxy service is enabled and running
+  ansible.builtin.service:
+    name: "{{ profile_haproxy_service_name }}"
+    state: started
+    enabled: true

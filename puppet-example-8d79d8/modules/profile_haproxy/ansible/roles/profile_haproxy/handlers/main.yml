@@ -1,0 +1,19 @@
+---
+# Handlers for profile_haproxy role
+
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+  listen: reload systemd
+
+- name: Validate haproxy config # noqa: R101 - config paths from role defaults, not user input
+  ansible.builtin.command:
+    cmd: haproxy -c -f {{ profile_haproxy_config_file }} -f {{ profile_haproxy_config_dir }}/conf.d/
+  changed_when: false
+  listen: restart haproxy
+
+- name: Restart haproxy
+  ansible.builtin.service:
+    name: "{{ profile_haproxy_service_name }}"
+    state: restarted
+  listen: restart haproxy

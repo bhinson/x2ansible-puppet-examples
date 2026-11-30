@@ -1,0 +1,230 @@
+---
+argument_specs:
+  main:
+    short_description: Install and configure HAProxy as a load balancer
+    description:
+      - Deploys HAProxy with dynamic backend configuration
+      - Supports SSL termination, session persistence, and health checks
+      - Manages firewall rules and systemd service configuration
+      - Integrates with AAP credential types for secure credential management
+    options:
+      profile_haproxy_package_name:
+        type: str
+        required: false
+        default: haproxy
+        description: Name of the HAProxy package to install
+      profile_haproxy_config_dir:
+        type: str
+        required: false
+        default: /etc/haproxy
+        description: HAProxy configuration directory
+      profile_haproxy_config_file:
+        type: str
+        required: false
+        default: /etc/haproxy/haproxy.cfg
+        description: Path to main HAProxy configuration file
+      profile_haproxy_service_name:
+        type: str
+        required: false
+        default: haproxy
+        description: Name of the HAProxy systemd service
+      profile_haproxy_user:
+        type: str
+        required: false
+        default: haproxy
+        description: HAProxy system user
+      profile_haproxy_group:
+        type: str
+        required: false
+        default: haproxy
+        description: HAProxy system group
+      profile_haproxy_stats_enabled:
+        type: bool
+        required: false
+        default: true
+        description: Whether to enable HAProxy statistics interface
+      profile_haproxy_stats_port:
+        type: int
+        required: false
+        default: 9000
+        description: Port for HAProxy statistics interface
+      profile_haproxy_stats_uri:
+        type: str
+        required: false
+        default: /haproxy-stats
+        description: URI path for HAProxy statistics interface
+      stats_user:
+        type: str
+        required: true
+        description: Username for HAProxy statistics interface (injected by AAP credential type)
+      stats_password:
+        type: str
+        required: true
+        description: Password for HAProxy statistics interface (injected by AAP credential type)
+      profile_haproxy_global_maxconn:
+        type: int
+        required: false
+        default: 4096
+        description: Maximum number of concurrent connections
+      profile_haproxy_client_timeout:
+        type: str
+        required: false
+        default: 30s
+        description: Client connection timeout
+      profile_haproxy_server_timeout:
+        type: str
+        required: false
+        default: 30s
+        description: Server connection timeout
+      profile_haproxy_connect_timeout:
+        type: str
+        required: false
+        default: 5s
+        description: Connection establishment timeout
+      profile_haproxy_retries:
+        type: int
+        required: false
+        default: 3
+        description: Number of connection retries
+      profile_haproxy_ssl_enabled:
+        type: bool
+        required: false
+        default: false
+        description: Whether to enable SSL/TLS termination
+      profile_haproxy_ssl_cert_path:
+        type: str
+        required: false
+        default: /etc/ssl/certs
+        description: Path to SSL certificate directory
+      profile_haproxy_ssl_key_path:
+        type: str
+        required: false
+        default: /etc/ssl/private
+        description: Path to SSL private key directory
+      profile_haproxy_ssl_ciphers:
+        type: str
+        required: false
+        default: ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
+        description: SSL cipher suite configuration
+      profile_haproxy_ssl_min_version:
+        type: str
+        required: false
+        default: TLSv1.2
+        description: Minimum TLS version to accept
+      profile_haproxy_log_server:
+        type: str
+        required: false
+        default: 127.0.0.1
+        description: Syslog server address for HAProxy logging
+      profile_haproxy_log_facility:
+        type: str
+        required: false
+        default: local0
+        description: Syslog facility for HAProxy logging
+      profile_haproxy_log_level:
+        type: str
+        required: false
+        default: info
+        description: HAProxy log level
+      profile_haproxy_firewall_provider:
+        type: str
+        required: false
+        default: none
+        description: Firewall provider to use (firewalld, ufw, none)
+      profile_haproxy_extra_packages:
+        type: list
+        elements: str
+        required: false
+        default: []
+        description: Additional packages to install with HAProxy
+      profile_haproxy_selinux_enabled:
+        type: bool
+        required: false
+        default: false
+        description: Whether to configure SELinux booleans for HAProxy
+      profile_haproxy_discovery_enabled:
+        type: bool
+        required: false
+        default: false
+        description: Whether to enable dynamic backend discovery
+      profile_haproxy_stick_table_enabled:
+        type: bool
+        required: false
+        default: false
+        description: Whether to enable session persistence with stick tables
+      profile_haproxy_stick_table_size:
+        type: str
+        required: false
+        default: 100k
+        description: Stick table size for session persistence
+      profile_haproxy_stick_table_expire:
+        type: str
+        required: false
+        default: 30m
+        description: Stick table entry expiration time
+      profile_haproxy_secure_logging:
+        type: bool
+        required: false
+        default: true
+        description: Whether to hide credential output in logs (no_log toggle)
+      profile_haproxy_backends:
+        type: dict
+        required: false
+        default:
+          webservers:
+            balance: roundrobin
+            port: 8080
+            health_check: httpchk GET /health
+            health_interval: 5s
+            servers:
+              - name: web1
+                address: 10.0.1.10
+                weight: 100
+              - name: web2
+                address: 10.0.1.11
+                weight: 100
+              - name: web3
+                address: 10.0.1.12
+                weight: 100
+          api:
+            balance: leastconn
+            port: 3000
+            health_check: httpchk GET /api/health
+            health_interval: 10s
+            servers:
+              - name: api1
+                address: 10.0.2.10
+                weight: 100
+              - name: api2
+                address: 10.0.2.11
+                weight: 100
+        description: >-
+          Backend configuration hash defining all load balancer backends.
+          Each backend contains balance algorithm, port, health check settings, and server list.
+        options:
+          balance:
+            type: str
+            description: Load balancing algorithm (roundrobin, leastconn, source)
+          port:
+            type: int
+            description: Backend server port
+          health_check:
+            type: str
+            description: Health check configuration
+          health_interval:
+            type: str
+            description: Health check interval
+          servers:
+            type: list
+            elements: dict
+            description: List of backend servers
+            options:
+              name:
+                type: str
+                description: Server name
+              address:
+                type: str
+                description: Server IP address or hostname
+              weight:
+                type: int
+                description: Load balancing weight
