@@ -52,9 +52,10 @@
   ansible.builtin.file:
     path: /var/lib/haproxy
     state: directory
-    owner: "{{ profile_haproxy_user }}"
-    group: "{{ profile_haproxy_group }}"
-    mode: "0750"
+    # As the RHEL package ships it: haproxy binds its stats socket here as root before dropping privileges
+    owner: root
+    group: root
+    mode: "0755"
 
 - name: Set SELinux boolean for HAProxy network connections
   ansible.builtin.command:
