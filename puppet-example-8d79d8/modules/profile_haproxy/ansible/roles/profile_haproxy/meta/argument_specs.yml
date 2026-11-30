@@ -201,30 +201,3 @@ argument_specs:
         description: >-
           Backend configuration hash defining all load balancer backends.
           Each backend contains balance algorithm, port, health check settings, and server list.
-        options:
-          balance:
-            type: str
-            description: Load balancing algorithm (roundrobin, leastconn, source)
-          port:
-            type: int
-            description: Backend server port
-          health_check:
-            type: str
-            description: Health check configuration
-          health_interval:
-            type: str
-            description: Health check interval
-          servers:
-            type: list
-            elements: dict
-            description: List of backend servers
-            options:
-              name:
-                type: str
-                description: Server name
-              address:
-                type: str
-                description: Server IP address or hostname
-              weight:
-                type: int
-                description: Load balancing weight
