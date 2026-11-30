@@ -1,0 +1,12 @@
+---
+# Environment-specific variables for production
+profile_haproxy_global_maxconn: 16384
+profile_haproxy_ssl_enabled: true
+profile_haproxy_log_level: warning
+profile_haproxy_client_timeout: 60s
+profile_haproxy_server_timeout: 60s
+profile_haproxy_stats_enabled: false
+# Production-specific stick-table for session persistence
+profile_haproxy_stick_table_enabled: true
+profile_haproxy_stick_table_size: 200k
+profile_haproxy_stick_table_expire: 30m

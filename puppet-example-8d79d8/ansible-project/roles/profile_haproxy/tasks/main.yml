@@ -1,0 +1,46 @@
+---
+# Main tasks file for profile_haproxy role
+
+- name: Validate credential variables
+  ansible.builtin.include_tasks: validate_credentials.yml
+
+- name: Load operating system variables
+  ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
+  when: ansible_facts['os_family'] is defined
+
+- name: Load environment-specific variables # noqa: L039 - environment variable may come from inventory
+  ansible.builtin.include_vars: environment_{{ environment }}.yml
+  when: environment is defined
+  failed_when: false # noqa: ignore-errors - optional vars file may not exist for all environments
+
+- name: Load datacenter-specific variables # noqa: L039 - datacenter variable may come from inventory
+  ansible.builtin.include_vars: datacenter_{{ datacenter }}.yml
+  when: datacenter is defined
+  failed_when: false # noqa: ignore-errors - optional vars file may not exist for all datacenters
+
+- name: Load cluster-specific variables # noqa: L039 - cluster variable may come from inventory
+  ansible.builtin.include_vars: cluster_{{ cluster }}.yml
+  when: cluster is defined
+  failed_when: false # noqa: ignore-errors - optional vars file may not exist for all clusters
+
+- name: Load node-specific variables
+  ansible.builtin.include_vars: nodes_{{ ansible_facts['fqdn'] }}.yml
+  when: ansible_facts['fqdn'] is defined
+  failed_when: false # noqa: ignore-errors - optional vars file may not exist for all nodes
+
+- name: Include install tasks
+  ansible.builtin.include_tasks: install.yml
+
+- name: Include config tasks
+  ansible.builtin.include_tasks: config.yml
+
+- name: Include firewall tasks
+  ansible.builtin.include_tasks: firewall.yml
+  when: profile_haproxy_firewall_provider != 'none'
+
+- name: Include discover tasks
+  ansible.builtin.include_tasks: discover.yml
+  when: profile_haproxy_discovery_enabled | bool
+
+- name: Include service tasks
+  ansible.builtin.include_tasks: service.yml

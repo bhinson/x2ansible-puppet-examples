@@ -1,0 +1,88 @@
+---
+# OS-conditional firewall configuration for HAProxy
+
+- name: Configure firewalld for HAProxy (RedHat)
+  when:
+    - profile_haproxy_firewall_provider == 'firewalld'
+    - ansible_facts['os_family'] == 'RedHat'
+  block:
+    - name: Check if firewalld service exists
+      ansible.builtin.stat:
+        path: /usr/lib/systemd/system/firewalld.service
+      register: firewalld_service_file
+
+    - name: Ensure firewalld is installed # noqa: L039 - firewalld_service_file registered by prior task
+      ansible.builtin.package:
+        name: firewalld
+        state: present
+      when: not firewalld_service_file.stat.exists
+
+    - name: Ensure firewalld service is running
+      ansible.builtin.service:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: Allow HTTP port in firewalld
+      ansible.posix.firewalld:
+        port: 80/tcp
+        zone: "{{ profile_haproxy_firewall_zone }}"
+        permanent: true
+        immediate: true
+        state: enabled
+
+    - name: Allow HTTPS port in firewalld
+      ansible.posix.firewalld:
+        port: 443/tcp
+        zone: "{{ profile_haproxy_firewall_zone }}"
+        permanent: true
+        immediate: true
+        state: enabled
+
+    - name: Allow stats port in firewalld
+      ansible.posix.firewalld:
+        port: "{{ profile_haproxy_stats_port }}/tcp"
+        zone: "{{ profile_haproxy_firewall_zone }}"
+        permanent: true
+        immediate: true
+        state: enabled
+      when: profile_haproxy_stats_enabled | bool
+
+- name: Configure ufw for HAProxy (Debian)
+  when:
+    - profile_haproxy_firewall_provider == 'ufw'
+    - ansible_facts['os_family'] == 'Debian'
+  block:
+    - name: Install ufw package
+      ansible.builtin.package:
+        name: ufw
+        state: present
+
+    - name: Allow HTTP port in ufw
+      ansible.builtin.command:
+        cmd: ufw allow 80/tcp
+      changed_when: "'Rule added' in ufw_http.stdout or 'Rule updated' in ufw_http.stdout"
+      failed_when: false
+      register: ufw_http
+
+    - name: Allow HTTPS port in ufw
+      ansible.builtin.command:
+        cmd: ufw allow 443/tcp
+      changed_when: "'Rule added' in ufw_https.stdout or 'Rule updated' in ufw_https.stdout"
+      failed_when: false
+      register: ufw_https
+
+    - name: Allow stats port in ufw # noqa: R101 - stats port from role defaults, not user input
+      ansible.builtin.command:
+        cmd: ufw allow {{ profile_haproxy_stats_port }}/tcp
+      when: profile_haproxy_stats_enabled | bool
+      changed_when: "'Rule added' in ufw_stats.stdout or 'Rule updated' in ufw_stats.stdout"
+      failed_when: false
+      register: ufw_stats
+
+    - name: Enable ufw
+      ansible.builtin.command:
+        cmd: ufw --force enable
+      changed_when: "'Firewall is active' in ufw_enable.stdout"
+      failed_when: false
+      register: ufw_enable

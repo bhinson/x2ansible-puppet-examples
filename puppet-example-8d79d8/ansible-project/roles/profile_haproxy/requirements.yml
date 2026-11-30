@@ -1,0 +1,5 @@
+---
+# Collections required for profile_haproxy role
+collections:
+  - name: ansible.posix
+    version: ">=1.5.0"
