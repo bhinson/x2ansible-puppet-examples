@@ -1,0 +1,86 @@
+[
+  {
+    "name": "base_utils",
+    "path": "site-modules/base_utils",
+    "description": "Base utility module providing common helper types, custom Puppet 4+ functions, custom facts, Bolt tasks and plans, and MOTD management with OS-specific package installation.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "profile::base::base",
+    "path": "site-modules/profile/manifests/base/base.pp",
+    "description": "Base operating system profile providing fundamental OS-level configuration for all node types including NTP time synchronization, syslog management, and integration with base_utils module.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "profile::loadbalancer::haproxy",
+    "path": "site-modules/profile/manifests/loadbalancer/haproxy.pp",
+    "description": "Thin wrapper profile that delegates to profile_haproxy module for HAProxy load balancer deployment.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "profile::app::stack",
+    "path": "site-modules/profile/manifests/app/stack.pp",
+    "description": "Thin wrapper profile that delegates to profile_app_stack module for Python application stack deployment.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "profile::cache::redis",
+    "path": "site-modules/profile/manifests/cache/redis.pp",
+    "description": "Thin wrapper profile that delegates to profile_redis_cluster module for Redis cache layer deployment.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "profile_app_stack",
+    "path": "site-modules/profile_app_stack",
+    "description": "Full-stack Python web application deployment orchestrator with strict dependency chain including Python runtime, PostgreSQL provisioning, Git deployment, systemd service management, database migrations, and environment-conditional monitoring.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "profile_haproxy",
+    "path": "site-modules/profile_haproxy",
+    "description": "HAProxy 2.x load balancer with multi-backend configuration, dynamic backend discovery via PuppetDB queries and exported resources, SSL termination, statistics dashboard, and 21-level Hiera hierarchy with deep hash merging.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "profile_postgresql",
+    "path": "site-modules/profile_postgresql",
+    "description": "PostgreSQL installation and configuration using official PGDG repository with version pinning, APT source management for Debian/Ubuntu systems, and service management with strict dependency ordering.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "profile_redis_cluster",
+    "path": "site-modules/profile_redis_cluster",
+    "description": "Redis cache deployment with cluster awareness via PuppetDB queries, custom fact for primary/replica role detection, authentication, maxmemory limits with eviction policies, and append-only file persistence.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "puppetdb_query_stub",
+    "path": "site-modules/puppetdb_query_stub",
+    "description": "Stub implementation of puppetdb_query function for testing and development environments without PuppetDB access, returns empty arrays and logs warnings when called.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "role::app_server",
+    "path": "site-modules/role/manifests/app_server.pp",
+    "description": "Composite role for application server nodes combining base OS profile, HAProxy load balancer, Python application stack, and Redis cache layer - implements complete multi-tier application architecture on a single node.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "role::app_stack",
+    "path": "site-modules/role/manifests/app_stack.pp",
+    "description": "Dedicated application stack role combining base OS profile with Python application stack profile, enforcing strict dependency ordering.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "role::haproxy",
+    "path": "site-modules/role/manifests/haproxy.pp",
+    "description": "Dedicated HAProxy load balancer role combining base OS profile with HAProxy profile, enforcing strict dependency ordering.",
+    "technology": "Puppet"
+  },
+  {
+    "name": "role::redis_cluster",
+    "path": "site-modules/role/manifests/redis_cluster.pp",
+    "description": "Dedicated Redis cluster node role combining base OS profile with Redis cache profile, enforcing strict dependency ordering.",
+    "technology": "Puppet"
+  }
+]
