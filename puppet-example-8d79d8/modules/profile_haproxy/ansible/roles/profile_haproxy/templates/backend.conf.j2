@@ -11,4 +11,5 @@ backend {{ backend_name }}
 {% endif %}
 {% for server in servers %}
     server {{ server['name'] }} {{ server['address'] }}:{{ backend_port }} check weight {{ server['weight'] }}{% if ssl_enabled %} ssl verify none{% endif %}
+
 {% endfor %}
